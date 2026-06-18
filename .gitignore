@@ -1,0 +1,18 @@
+# Local virtual environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Model checkpoints and weights
+checkpoints/
+*.pt
+*.pth
+
+# Heavy raw datasets
+data/
+logs/
+
+# IDE files
+.vscode/
+.idea/

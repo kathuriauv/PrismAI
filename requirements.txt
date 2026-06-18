@@ -1,0 +1,53 @@
+# ============================================================
+# Emotion-Aware Reasoning Engine - Requirements
+# Tested on: Python 3.10+, CUDA 11.8+
+# Install order matters — follow the README
+# ============================================================
+
+# Core Deep Learning
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+
+# Transformers & PEFT (LoRA)
+transformers>=4.40.0
+peft>=0.10.0
+accelerate>=0.29.0
+bitsandbytes>=0.43.0
+
+# Audio Processing
+openai-whisper>=20231117
+librosa>=0.10.1
+soundfile>=0.12.1
+audioread>=3.0.0
+
+# Vision
+timm>=0.9.16
+Pillow>=10.2.0
+opencv-python>=4.9.0.80
+
+# Dataset & Training Utilities
+datasets>=2.18.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+pandas>=2.2.0
+tqdm>=4.66.0
+einops>=0.7.0
+
+# Uncertainty & Calibration
+scipy>=1.12.0
+
+# Logging & Config
+wandb>=0.16.0
+omegaconf>=2.3.0
+PyYAML>=6.0
+
+# Gradio UI
+gradio>=4.26.0
+ffmpeg-python>=0.2.0
+
+# Memory Optimization
+ninja>=1.11.1
+
+# Optional: for flash attention (speeds up cross-attention significantly)
+# flash-attn>=2.5.0  # uncomment if your GPU supports it (Ampere+)

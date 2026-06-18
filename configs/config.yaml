@@ -1,0 +1,116 @@
+# ============================================================
+# Master Configuration File
+# emotion_engine/configs/config.yaml
+# All hyperparameters, paths, and flags live here.
+# ============================================================
+
+project:
+  name: "EmotionEngine"
+  seed: 42
+  output_dir: "./checkpoints"
+  log_dir: "./logs"
+
+# ── Hardware & Memory ────────────────────────────────────────
+hardware:
+  device: "cuda"                 # "cpu" fallback if no GPU
+  mixed_precision: "fp16"        # fp16 saves ~40% VRAM
+  gradient_checkpointing: true   # trades compute for memory
+  dataloader_num_workers: 2
+  pin_memory: true
+  gradient_accumulation_steps: 4 # effective batch = batch_size * 4
+
+# ── Dataset ──────────────────────────────────────────────────
+data:
+  iemocap_root: "./data/IEMOCAP"
+  meld_root: "./data/MELD"
+  max_text_len: 128
+  max_audio_len: 30              # seconds (Whisper cap)
+  num_frames: 8                  # frames sampled per video clip
+  image_size: 224
+  mel_bins: 128
+  target_sample_rate: 16000
+
+# ── Label Mapping (harmonized) ───────────────────────────────
+labels:
+  # Canonical 4-class space both datasets map into
+  classes: ["angry", "happy", "sad", "neutral"]
+  num_classes: 4
+  # IEMOCAP raw -> canonical
+  iemocap_map:
+    ang: 0   # angry
+    hap: 1   # happy
+    exc: 1   # excited -> happy
+    sad: 2
+    neu: 3
+  # MELD raw -> canonical
+  meld_map:
+    anger: 0
+    joy: 1
+    sadness: 2
+    neutral: 3
+
+# ── Text Encoder (DeBERTa + LoRA) ───────────────────────────
+text_encoder:
+  model_name: "microsoft/deberta-v3-small"
+  hidden_size: 768
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_target_modules: ["query_proj", "key_proj", "value_proj"]
+  freeze_base: true              # only LoRA adapters train
+
+# ── Audio Encoder (AST + LoRA) ───────────────────────────────
+audio_encoder:
+  model_name: "MIT/ast-finetuned-audioset-10-10-0.4593"
+  hidden_size: 768
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_target_modules: ["query", "key", "value"]
+  freeze_base: true
+
+# ── Vision Encoder (MobileViT) ───────────────────────────────
+vision_encoder:
+  model_name: "apple/mobilevit-small"
+  hidden_size: 640
+  freeze_base: true              # MobileViT has no easy LoRA; freeze all but head
+
+# ── Fusion ───────────────────────────────────────────────────
+fusion:
+  d_model: 256                   # projection dim for all modalities
+  num_heads: 4                   # cross-attention heads
+  dropout: 0.1
+  num_experts: 4                 # MoE experts
+  expert_hidden_dim: 512
+  top_k_experts: 2               # sparse gating: pick top-2 per sample
+
+# ── Classifier ───────────────────────────────────────────────
+classifier:
+  num_classes: 4
+  mahal_feature_dim: 256         # must match fusion.d_model
+  domain_hidden_dim: 128
+  num_datasets: 2                # IEMOCAP=0, MELD=1
+
+# ── Training ─────────────────────────────────────────────────
+training:
+  epochs: 30
+  batch_size: 4                  # KEEP LOW for laptop GPU
+  learning_rate: 3.0e-4
+  weight_decay: 1.0e-4
+  warmup_steps: 200
+  scheduler: "cosine"
+  clip_grad_norm: 1.0
+  save_every_n_epochs: 5
+  eval_every_n_epochs: 1
+
+# ── Loss Weights ─────────────────────────────────────────────
+loss:
+  alpha: 0.3    # consistency loss weight
+  beta: 0.2     # domain adversarial loss weight
+  gamma: 0.1    # calibration loss weight
+  lambda_unc: 0.05  # uncertainty regularization weight
+
+# ── Inference ────────────────────────────────────────────────
+inference:
+  checkpoint_path: "./checkpoints/best_model.pt"
+  uncertainty_threshold: 0.6    # above this -> "low confidence" warning
